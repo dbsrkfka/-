@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>강의 복습 퀴즈</title>
+    <!-- Tailwind CSS (디자인을 위해 사용) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 부드러운 전환 효과를 위한 커스텀 CSS */
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .option-btn {
+            transition: all 0.2s;
+        }
+        .option-btn:disabled {
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4 font-sans text-gray-800">
+
+    <!-- 메인 퀴즈 컨테이너 -->
+    <div id="app-container" class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden fade-in">
+        
+        <!-- 헤더 영역 -->
+        <header class="bg-blue-600 text-white p-6 text-center">
+            <h1 id="quiz-title" class="text-2xl font-bold">이세용 한 달 뒤에 패기 위한 복습 퀴즈</h1>
+            <p id="quiz-subtitle" class="text-blue-100 mt-2">세용이 한 달 뒤에 같이 패기 위한 복습을 같이 해보아요.</p>
+        </header>
+
+        <!-- 1. 시작 화면 -->
+        <div id="start-screen" class="p-8 text-center">
+            <div class="mb-8">
+                <svg class="w-24 h-24 mx-auto text-blue-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <h2 class="text-xl font-semibold mb-2">준비되셨나요?</h2>
+                <p class="text-gray-600">총 <span id="total-q-count" class="font-bold">0</span>문제가 준비되어 있습니다.<br>문제를 풀고 바로 해설을 확인하며 복습해 보세요.</p>
+            </div>
+            <button onclick="startQuiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                퀴즈 시작하기
+            </button>
+        </div>
+
+        <!-- 2. 퀴즈 진행 화면 -->
+        <div id="quiz-screen" class="p-6 sm:p-8 hidden">
+            <!-- 진행 상태 바 -->
+            <div class="mb-6">
+                <div class="flex justify-between text-sm text-gray-500 mb-2 font-medium">
+                    <span id="progress-text">문제 1 / 5</span>
+                    <span id="score-text">현재 점수: 0</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 20%"></div>
+                </div>
+            </div>
+
+            <!-- 문제 영역 -->
+            <div class="mb-8">
+                <h2 id="question-text" class="text-xl sm:text-2xl font-bold leading-snug mb-6">여기에 문제가 표시됩니다.</h2>
+                
+                <!-- 선택지 버튼들 -->
+                <div id="options-container" class="space-y-3">
+                    <!-- JavaScript로 선택지가 동적으로 생성됩니다. -->
+                </div>
+            </div>
+
+            <!-- 피드백(해설) 영역 -->
+            <div id="feedback-container" class="hidden mb-6 p-4 rounded-lg">
+                <div class="flex items-start">
+                    <div id="feedback-icon" class="mr-3 mt-1"></div>
+                    <div>
+                        <h3 id="feedback-title" class="font-bold text-lg mb-1">정답입니다!</h3>
+                        <p id="feedback-text" class="text-gray-700 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 하단 버튼 영역 -->
+            <div class="flex justify-end border-t border-gray-100 pt-4 mt-4">
+                <button id="next-btn" onclick="nextQuestion()" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition duration-200">
+                    다음 문제
+                </button>
+                <button id="finish-btn" onclick="showResults()" class="hidden bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-6 rounded-lg transition duration-200">
+                    결과 보기
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. 결과 화면 -->
+        <div id="result-screen" class="p-8 text-center hidden">
+            <div class="mb-8 fade-in">
+                <div id="result-emoji" class="text-6xl mb-4">🎉</div>
+                <h2 class="text-2xl font-bold mb-2">학습 수고하셨습니다!</h2>
+                <p class="text-gray-600 mb-6">퀴즈 완료 결과를 확인해 보세요.</p>
+                
+                <div class="bg-blue-50 rounded-xl p-6 inline-block w-full max-w-sm border border-blue-100">
+                    <p class="text-gray-500 text-sm font-semibold mb-1">최종 점수</p>
+                    <div class="text-5xl font-black text-blue-600 mb-2">
+                        <span id="final-score">0</span><span class="text-2xl text-blue-400"> / <span id="final-total">0</span></span>
+                    </div>
+                    <p id="result-message" class="text-gray-700 font-medium"></p>
+                </div>
+            </div>
+            
+            <button onclick="restartQuiz()" class="bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-300">
+                퀴즈 다시 풀기
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        /* ====================================================
+        📝 교수님을 위한 데이터 설정 영역 (이 부분만 수정하면 됩니다!)
+        ====================================================
+        */
+        const quizData = [
+            {
+                question: "이세용 털의 굵기는 몇 mm일까요?",
+                options: ["0", "1", "2", "3"],
+                correctAnswerIndex: 0,
+                explanation: "이세용 털은 제가 다 진작에 밀었답니다. ㅎㅎ"
+            },
+            {
+                question: "이세용이 유배를 간 이유는 무엇일까요?",
+                options: ["리그오브레전드 프로 연습 연습생이라서", "선우찬이 보기 싫어서", "어릴 때 서수민 왕따 시켜서", "전역영현"],
+                correctAnswerIndex: 0,
+                explanation: "이세용은 고등학교때 LOL 프로 연습 연습생이었습니다."
+            },
+            {
+                question: "이세용이 샤워를 하고 온다고 하면 얼마나 걸릴까요?",
+                options: ["15분", "30분", "45분", "1시간"],
+                correctAnswerIndex: 3,
+                explanation: "이세용은 샤워하고 오면 최소 1시간 이상 걸린답니다."
+            },
+            {
+                question: "이세용이 다음중 안 좋아하는 사람은?",
+                options: ["서수민", "미성년자 여자", "엄청 예쁜 20대 여자", "유부녀"],
+                correctAnswerIndex: 2,
+                explanation: "이세용은 미성년자와 유부녀만 좋아한답니다."
+            },
+            {
+                question: "다음중 이세용보다 퀴즈를 못하는 사람은?",
+                options: ["서수민", "선우찬", "윤가람", "홍성표"],
+                correctAnswerIndex: 1,
+                explanation: "우차~니즘 지로."
+            }
+        ];
+
+        /* ====================================================
+           ⚙ 퀴즈 동작 로직 (이 아래는 수정하지 않아도 작동합니다)
+           ==================================================== */
+        
+        // 상태 변수
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+
+        // DOM 요소 미리 가져오기
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const totalQCountEl = document.getElementById('total-q-count');
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const progressText = document.getElementById('progress-text');
+        const progressBar = document.getElementById('progressBar');
+        const scoreText = document.getElementById('score-text');
+        
+        const feedbackContainer = document.getElementById('feedback-container');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackText = document.getElementById('feedback-text');
+        const nextBtn = document.getElementById('next-btn');
+        const finishBtn = document.getElementById('finish-btn');
+
+        // 초기화
+        totalQCountEl.textContent = quizData.length;
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            isAnswered = false;
+            
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            const currentQ = quizData[currentQuestionIndex];
+            
+            // UI 업데이트
+            questionTextEl.textContent = currentQ.question;
+            progressText.textContent = `문제 ${currentQuestionIndex + 1} / ${quizData.length}`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex + 1) / quizData.length) * 100}%`;
+            scoreText.textContent = `현재 점수: ${score}`;
+            
+            // 피드백/버튼 숨기기
+            feedbackContainer.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            finishBtn.classList.add('hidden');
+            
+            // 선택지 생성
+            optionsContainer.innerHTML = '';
+            currentQ.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full text-left p-4 border-2 border-gray-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 focus:outline-none font-medium text-gray-700 bg-white shadow-sm';
+                
+                // 번호 알파벳 달아주기 (A, B, C, D)
+                const prefix = String.fromCharCode(65 + index);
+                btn.innerHTML = `<span class="inline-block w-8 text-blue-500 font-bold">${prefix}.</span> ${option}`;
+                
+                btn.onclick = () => selectOption(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+            
+            // 애니메이션 리트리거
+            quizScreen.classList.remove('fade-in');
+            void quizScreen.offsetWidth; // trigger reflow
+            quizScreen.classList.add('fade-in');
+        }
+
+        function selectOption(selectedIndex, selectedBtn) {
+            if (isAnswered) return; // 이미 답을 골랐으면 무시
+            isAnswered = true;
+            
+            const currentQ = quizData[currentQuestionIndex];
+            const isCorrect = (selectedIndex === currentQ.correctAnswerIndex);
+            const allBtns = optionsContainer.querySelectorAll('button');
+            
+            // 모든 버튼 비활성화
+            allBtns.forEach(btn => btn.disabled = true);
+            
+            if (isCorrect) {
+                score++;
+                selectedBtn.classList.remove('border-gray-200', 'hover:border-blue-500', 'hover:bg-blue-50');
+                selectedBtn.classList.add('border-green-500', 'bg-green-50', 'text-green-800');
+                
+                // 피드백 UI (정답)
+                feedbackContainer.classList.remove('hidden', 'bg-red-50');
+                feedbackContainer.classList.add('bg-green-50');
+                feedbackIcon.innerHTML = `<svg class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`;
+                feedbackTitle.textContent = "정답입니다!";
+                feedbackTitle.className = "font-bold text-lg mb-1 text-green-800";
+                
+            } else {
+                selectedBtn.classList.remove('border-gray-200', 'hover:border-blue-500', 'hover:bg-blue-50');
+                selectedBtn.classList.add('border-red-500', 'bg-red-50', 'text-red-800');
+                
+                // 정답 버튼도 표시
+                const correctBtn = allBtns[currentQ.correctAnswerIndex];
+                correctBtn.classList.remove('border-gray-200');
+                correctBtn.classList.add('border-green-500', 'bg-green-50', 'text-green-800');
+
+                // 피드백 UI (오답)
+                feedbackContainer.classList.remove('hidden', 'bg-green-50');
+                feedbackContainer.classList.add('bg-red-50');
+                feedbackIcon.innerHTML = `<svg class="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+                feedbackTitle.textContent = "오답입니다.";
+                feedbackTitle.className = "font-bold text-lg mb-1 text-red-800";
+            }
+            
+            scoreText.textContent = `현재 점수: ${score}`;
+            feedbackText.innerHTML = `<strong>해설:</strong> ${currentQ.explanation}`;
+            
+            // 다음/결과 버튼 표시
+            if (currentQuestionIndex < quizData.length - 1) {
+                nextBtn.classList.remove('hidden');
+            } else {
+                finishBtn.classList.remove('hidden');
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-total').textContent = quizData.length;
+            
+            const msgEl = document.getElementById('result-message');
+            const emojiEl = document.getElementById('result-emoji');
+            const percentage = (score / quizData.length) * 100;
+            
+            if (percentage === 100) {
+                msgEl.textContent = "완벽합니다! 강의 내용을 완벽히 이해하셨네요.";
+                emojiEl.textContent = "🏆";
+            } else if (percentage >= 70) {
+                msgEl.textContent = "훌륭합니다! 조금만 더 복습하면 완벽하겠어요.";
+                emojiEl.textContent = "👍";
+            } else {
+                msgEl.textContent = "다시 한번 강의 자료를 복습해 보는 것은 어떨까요?";
+                emojiEl.textContent = "📚";
+            }
+        }
+
+        function restartQuiz() {
+            startQuiz();
+        }
+    </script>
+</body>
+</html>
